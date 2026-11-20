@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FairMeet</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>FairMeet</h1>
+      <p>Find a place to meet that is fair in <b>travel time</b>, not just the midpoint on a map.</p>
+    </div>
+    <div class="modes" role="radiogroup" aria-label="Travel mode">
+      <label><input type="radio" name="mode" value="pedestrian"> Walk</label>
+      <label><input type="radio" name="mode" value="bicycle"> Bike</label>
+      <label><input type="radio" name="mode" value="motor_scooter" checked> Motorbike</label>
+      <label><input type="radio" name="mode" value="auto"> Car</label>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel">
+      <section>
+        <h2>1. Who is coming?</h2>
+        <p class="hint">Type an address and press Enter, or select a person and click the map.</p>
+        <ul id="people" class="people"></ul>
+        <div class="row">
+          <button type="button" id="add-person" class="ghost">+ Add person</button>
+          <button type="button" id="locate" class="ghost">Use my location</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>2. What kind of place?</h2>
+        <div class="kinds">
+          <label><input type="checkbox" class="kind" value="cafe" checked> Café</label>
+          <label><input type="checkbox" class="kind" value="restaurant" checked> Restaurant</label>
+          <label><input type="checkbox" class="kind" value="library" checked> Library</label>
+          <label><input type="checkbox" class="kind" value="park"> Park</label>
+          <label><input type="checkbox" class="kind" value="bar"> Bar</label>
+          <label><input type="checkbox" class="kind" value="fast_food"> Fast food</label>
+        </div>
+      </section>
+
+      <button type="button" id="find" class="primary">Find a fair place</button>
+      <p id="status" class="status">Add at least two people to start.</p>
+      <button type="button" id="share" class="ghost hidden">Copy link to share this search</button>
+
+      <section id="weather" class="weather hidden"></section>
+      <ol id="results" class="results"></ol>
+
+      <details class="settings">
+        <summary>Weather at the meeting place (optional)</summary>
+        <p class="hint">Paste your own free OpenWeather API key. It is stored only in this browser.</p>
+        <div class="row">
+          <input id="owm-key" type="password" placeholder="OpenWeather API key" autocomplete="off">
+          <button type="button" id="save-key" class="ghost">Save</button>
+        </div>
+      </details>
+    </aside>
+
+    <section id="map" class="map" aria-label="Map"></section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.1.0/turf.min.js"></script>
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
