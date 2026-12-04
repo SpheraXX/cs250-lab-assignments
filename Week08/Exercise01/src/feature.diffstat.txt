@@ -1,0 +1,15 @@
+ backend/.env.example                        |  8 ++++++++
+ backend/app/pipeline/notes/study_note.py    | 13 +++++++++++--
+ backend/app/pipeline/orchestrator.py        |  3 ++-
+ backend/app/pipeline/retrieval/providers.py | 25 ++++++++++++++++++++++---
+ backend/app/routers/notebooks.py            |  4 ++--
+ backend/app/routers/system.py               |  2 +-
+ backend/app/schemas/search.py               |  2 +-
+ backend/scripts/eval_search.py              | 16 ++++++++++++----
+ backend/tests/unit/test_claude_verifier.py  |  2 +-
+ frontend/src/App.tsx                        |  4 +++-
+ frontend/src/components/SettingsModal.tsx   |  3 +++
+ frontend/src/services/api.ts                |  6 +++---
+ frontend/src/services/auth.ts               |  2 +-
+ frontend/src/types.ts                       |  2 +-
+ 14 files changed, 71 insertions(+), 21 deletions(-)

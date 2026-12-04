@@ -1,0 +1,308 @@
+{
+  "summary": {
+    "positives": 16,
+    "negatives": 3,
+    "unlabelled": 0,
+    "errors": 0,
+    "hit@1": 0.8125,
+    "hit@5": 0.9375,
+    "mrr": 0.8646,
+    "not_found_correct_rate": 1.0,
+    "mean_latency_s": 0.876,
+    "median_latency_s": 0.21
+  },
+  "results": [
+    {
+      "query": "what is a neuron",
+      "video_id": "vid_12f3710f",
+      "kind": "positive",
+      "gold_start": 163.5,
+      "gold_end": 185.5,
+      "first_hit_rank": 3,
+      "returned": 5,
+      "top_timestamps": [
+        695.5,
+        917.5,
+        163.5,
+        437.0,
+        373.5
+      ],
+      "latency_s": 13.015011499985121,
+      "note": ""
+    },
+    {
+      "query": "how many inputs does the first layer take from the image",
+      "video_id": "vid_12f3710f",
+      "kind": "positive",
+      "gold_start": 185.5,
+      "gold_end": 226.0,
+      "first_hit_rank": 1,
+      "returned": 5,
+      "top_timestamps": [
+        226.0,
+        695.5,
+        544.5,
+        933.0,
+        305.0
+      ],
+      "latency_s": 0.29077700001653284,
+      "note": ""
+    },
+    {
+      "query": "why two hidden layers with 16 neurons each",
+      "video_id": "vid_12f3710f",
+      "kind": "positive",
+      "gold_start": 254.0,
+      "gold_end": 273.0,
+      "first_hit_rank": 1,
+      "returned": 4,
+      "top_timestamps": [
+        254.0,
+        714.0,
+        226.0,
+        310.0
+      ],
+      "latency_s": 0.2781486000167206,
+      "note": ""
+    },
+    {
+      "query": "squishing the weighted sum into the range between zero and one",
+      "video_id": "vid_12f3710f",
+      "kind": "positive",
+      "gold_start": 614.5,
+      "gold_end": 695.5,
+      "first_hit_rank": 1,
+      "returned": 5,
+      "top_timestamps": [
+        614.5,
+        649.5,
+        1035.5,
+        544.5,
+        714.0
+      ],
+      "latency_s": 0.2533101999433711,
+      "note": ""
+    },
+    {
+      "query": "making a neuron only light up when the sum is bigger than ten",
+      "video_id": "vid_12f3710f",
+      "kind": "positive",
+      "gold_start": 649.5,
+      "gold_end": 714.0,
+      "first_hit_rank": 1,
+      "returned": 2,
+      "top_timestamps": [
+        649.5,
+        443.0
+      ],
+      "latency_s": 0.22926639998331666,
+      "note": ""
+    },
+    {
+      "query": "how many weights and biases does the network have",
+      "video_id": "vid_12f3710f",
+      "kind": "positive",
+      "gold_start": 695.5,
+      "gold_end": 762.0,
+      "first_hit_rank": 1,
+      "returned": 4,
+      "top_timestamps": [
+        714.0,
+        973.0,
+        779.5,
+        950.5
+      ],
+      "latency_s": 0.2577703999122605,
+      "note": ""
+    },
+    {
+      "query": "writing a whole layer compactly with a matrix and a vector",
+      "video_id": "vid_12f3710f",
+      "kind": "positive",
+      "gold_start": 806.5,
+      "gold_end": 917.5,
+      "first_hit_rank": 1,
+      "returned": 2,
+      "top_timestamps": [
+        869.0,
+        821.5
+      ],
+      "latency_s": 0.20549059996847063,
+      "note": ""
+    },
+    {
+      "query": "why modern networks use ReLU instead of sigmoid",
+      "video_id": "vid_12f3710f",
+      "kind": "positive",
+      "gold_start": 1035.5,
+      "gold_end": 1119.9,
+      "first_hit_rank": 1,
+      "returned": 2,
+      "top_timestamps": [
+        1051.0,
+        1035.5
+      ],
+      "latency_s": 0.21039809996727854,
+      "note": ""
+    },
+    {
+      "query": "hidden neurons that detect little edges and loops of a digit",
+      "video_id": "vid_12f3710f",
+      "kind": "positive",
+      "gold_start": 349.0,
+      "gold_end": 470.5,
+      "first_hit_rank": 1,
+      "returned": 4,
+      "top_timestamps": [
+        443.0,
+        226.0,
+        437.0,
+        373.5
+      ],
+      "latency_s": 0.28292430005967617,
+      "note": ""
+    },
+    {
+      "query": "understanding speech by combining sounds into syllables and words",
+      "video_id": "vid_12f3710f",
+      "kind": "positive",
+      "gold_start": 481.0,
+      "gold_end": 501.5,
+      "first_hit_rank": 1,
+      "returned": 1,
+      "top_timestamps": [
+        481.0
+      ],
+      "latency_s": 0.07062880008015782,
+      "note": ""
+    },
+    {
+      "query": "convolutional neural network for image recognition",
+      "video_id": "vid_12f3710f",
+      "kind": "positive",
+      "gold_start": 125.0,
+      "gold_end": 135.5,
+      "first_hit_rank": 1,
+      "returned": 1,
+      "top_timestamps": [
+        125.0
+      ],
+      "latency_s": 0.1494201000314206,
+      "note": ""
+    },
+    {
+      "query": "how the network learns its parameters from examples",
+      "video_id": "vid_12f3710f",
+      "kind": "positive",
+      "gold_start": 973.0,
+      "gold_end": 987.5,
+      "first_hit_rank": null,
+      "returned": 2,
+      "top_timestamps": [
+        520.5,
+        102.5
+      ],
+      "latency_s": 0.20213620003778487,
+      "note": ""
+    },
+    {
+      "query": "definition of microbiology",
+      "video_id": "vid_46ae2eee",
+      "kind": "positive",
+      "gold_start": 14.0,
+      "gold_end": 226.0,
+      "first_hit_rank": 2,
+      "returned": 5,
+      "top_timestamps": [
+        336.5,
+        14.0,
+        226.0,
+        8.5,
+        120.0
+      ],
+      "latency_s": 0.25638719997368753,
+      "note": ""
+    },
+    {
+      "query": "fields such as medicine, public health and agriculture that study microbes",
+      "video_id": "vid_46ae2eee",
+      "kind": "positive",
+      "gold_start": 226.0,
+      "gold_end": 336.5,
+      "first_hit_rank": 1,
+      "returned": 2,
+      "top_timestamps": [
+        226.0,
+        336.5
+      ],
+      "latency_s": 0.19051139999646693,
+      "note": ""
+    },
+    {
+      "query": "major types of microorganisms like bacteria, fungi and viruses",
+      "video_id": "vid_46ae2eee",
+      "kind": "positive",
+      "gold_start": 447.0,
+      "gold_end": 524.5,
+      "first_hit_rank": 1,
+      "returned": 2,
+      "top_timestamps": [
+        447.0,
+        14.0
+      ],
+      "latency_s": 0.20311639993451536,
+      "note": ""
+    },
+    {
+      "query": "are most germs actually bad for us",
+      "video_id": "vid_46ae2eee",
+      "kind": "positive",
+      "gold_start": 120.0,
+      "gold_end": 336.5,
+      "first_hit_rank": 1,
+      "returned": 2,
+      "top_timestamps": [
+        226.0,
+        120.0
+      ],
+      "latency_s": 0.16943779995199293,
+      "note": ""
+    },
+    {
+      "query": "attention mechanism in transformer language models",
+      "video_id": "vid_12f3710f",
+      "kind": "negative",
+      "gold_start": null,
+      "gold_end": null,
+      "first_hit_rank": null,
+      "returned": 0,
+      "top_timestamps": [],
+      "latency_s": 0.07041889999527484,
+      "note": ""
+    },
+    {
+      "query": "photosynthesis in plant cells",
+      "video_id": "vid_12f3710f",
+      "kind": "negative",
+      "gold_start": null,
+      "gold_end": null,
+      "first_hit_rank": null,
+      "returned": 0,
+      "top_timestamps": [],
+      "latency_s": 0.059428000007756054,
+      "note": ""
+    },
+    {
+      "query": "enzymes that copy DNA during replication",
+      "video_id": "vid_46ae2eee",
+      "kind": "negative",
+      "gold_start": null,
+      "gold_end": null,
+      "first_hit_rank": null,
+      "returned": 0,
+      "top_timestamps": [],
+      "latency_s": 0.2532908000284806,
+      "note": ""
+    }
+  ]
+}

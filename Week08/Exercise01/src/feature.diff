@@ -1,0 +1,356 @@
+diff --git a/backend/.env.example b/backend/.env.example
+index 4273f9e..63eb421 100644
+--- a/backend/.env.example
++++ b/backend/.env.example
+@@ -143,6 +143,14 @@ ANTHROPIC_API_KEY=
+ # CLAUDE_MODEL=claude-haiku-5-5
+ # CLAUDE_TIMEOUT_S=60
+ 
++# Local (Hugging Face): free choice under Settings > AI model (needs USE_REAL_VERIFIER=1).
++# A cross-encoder from the Hugging Face Hub scores each result's slide text + speech on this
++# server's CPU: no key, no paid API (the model, about 90 MB, is downloaded on first use).
++# HF_RERANK_MODEL=cross-encoder/ms-marco-MiniLM-L6-v2
++# Keep a result when its relevance (0-1) is at least this; see hf_reranker.py for why 0.01.
++# HF_RERANK_THRESHOLD=0.01
++# HF_RERANK_DEVICE=cpu
++
+ # Notebook study notes (POST /api/v1/notebooks/{id}/study-note): one Gemini request per
+ # click, on the GEMINI_MODELS ladder above. Without a key the note is a model-free outline.
+ # STUDY_NOTE_TIMEOUT_S=90
+diff --git a/backend/app/pipeline/notes/study_note.py b/backend/app/pipeline/notes/study_note.py
+index 735b4bb..2288c6f 100644
+--- a/backend/app/pipeline/notes/study_note.py
++++ b/backend/app/pipeline/notes/study_note.py
+@@ -343,11 +343,18 @@ class ClaudeStudyNoteGenerator(BaseStudyNoteGenerator):
+ 
+ 
+ class NoModelStudyNoteGenerator(OutlineStudyNoteGenerator):
+-    """The user chose no AI model: the outline, saying so."""
++    """The user chose no text-writing AI model: the outline, saying so."""
++
++    def __init__(self, choice_label: str = "None"):
++        self.choice_label = choice_label
+ 
+     async def process(self, notebook_name: str, moments: List[StudyNoteMoment]) -> StudyNoteResult:
+         result = await super().process(notebook_name, moments)
+-        result.warning = "AI model is set to None, so this is an outline of the saved moments."
++        if self.choice_label == "None":
++            result.warning = "AI model is set to None, so this is an outline of the saved moments."
++        else:
++            result.warning = (f"AI model is set to {self.choice_label}, which only checks search results "
++                              "and cannot write notes, so this is an outline of the saved moments.")
+         return result
+ 
+ 
+@@ -357,6 +364,8 @@ def study_note_generator_for(provider: Optional[str]) -> BaseStudyNoteGenerator:
+         return ClaudeStudyNoteGenerator()
+     if provider == "none":
+         return NoModelStudyNoteGenerator()
++    if provider == "hf_local":
++        return NoModelStudyNoteGenerator("Local (Hugging Face)")
+     return default_study_note_generator()
+ 
+ 
+diff --git a/backend/app/pipeline/orchestrator.py b/backend/app/pipeline/orchestrator.py
+index 5040684..e64fadd 100644
+--- a/backend/app/pipeline/orchestrator.py
++++ b/backend/app/pipeline/orchestrator.py
+@@ -54,6 +54,7 @@ from app.pipeline.retrieval.intent_parser import BaseIntentParser, DefaultIntent
+ from app.pipeline.retrieval.retrievers import LexicalSearchEngine, DenseVectorSearchEngine
+ from app.pipeline.retrieval.ranker import BaseScoreFusionRanker, ReciprocalRankFusionRanker
+ from app.pipeline.retrieval.claude_verifier import ClaudeVerifier
++from app.pipeline.retrieval.hf_reranker import HuggingFaceRerankVerifier
+ from app.pipeline.retrieval.providers import select_verifier
+ from app.pipeline.retrieval.verifier import BaseVLMVerifier, DefaultVLMVerifier, VerificationItem
+ from app.schemas.pipeline import VLMVerificationRecord
+@@ -1403,7 +1404,7 @@ class PipelineOrchestrator:
+                 )
+                 for i in to_verify
+             ]
+-            if isinstance(verifier, ClaudeVerifier):
++            if isinstance(verifier, (ClaudeVerifier, HuggingFaceRerankVerifier)):
+                 results, warning = await verifier.verify_with_warning(items, req.query)
+                 if warning and warnings is not None and warning not in warnings:
+                     warnings.append(warning)
+diff --git a/backend/app/pipeline/retrieval/providers.py b/backend/app/pipeline/retrieval/providers.py
+index b958cdc..47dba61 100644
+--- a/backend/app/pipeline/retrieval/providers.py
++++ b/backend/app/pipeline/retrieval/providers.py
+@@ -1,21 +1,24 @@
+ """
+-Per-search choice of the AI model that verifies results: "gemini", "claude" or "none".
++Per-search choice of the AI model that verifies results: "gemini", "claude", "hf_local" or "none".
+ 
+-Cloud models are only used when the server runs the real verifier (USE_REAL_VERIFIER=1);
++"hf_local" is a free Hugging Face cross-encoder that runs on the server's own CPU (no key).
++Model choices are only used when the server runs the real verifier (USE_REAL_VERIFIER=1);
+ a mock server stays offline whatever the request asks for.
+ """
+ from typing import List, Optional
+ 
+ from app.pipeline.retrieval.claude_verifier import ClaudeVerifier, claude_api_key, claude_model
++from app.pipeline.retrieval.hf_reranker import HuggingFaceRerankVerifier, hf_rerank_available, hf_rerank_model
+ from app.pipeline.retrieval.verifier import BaseVLMVerifier, FastVLMVerifier, PerceptualVisualVerifier
+ 
+ _claude: Optional[ClaudeVerifier] = None
++_hf: Optional[HuggingFaceRerankVerifier] = None
+ _local = PerceptualVisualVerifier()
+ 
+ 
+ def select_verifier(configured: BaseVLMVerifier, provider: Optional[str]) -> BaseVLMVerifier:
+     """`configured` is the server's own verifier; no provider means "use it" (Gemini when real)."""
+-    global _claude
++    global _claude, _hf
+     if provider is None or not isinstance(configured, FastVLMVerifier):
+         return configured
+     if provider == "none":
+@@ -24,6 +27,10 @@ def select_verifier(configured: BaseVLMVerifier, provider: Optional[str]) -> Bas
+         if _claude is None:
+             _claude = ClaudeVerifier()
+         return _claude
++    if provider == "hf_local":
++        if _hf is None:
++            _hf = HuggingFaceRerankVerifier()
++        return _hf
+     return configured
+ 
+ 
+@@ -43,5 +50,17 @@ def provider_options(configured: BaseVLMVerifier) -> List[dict]:
+         option("gemini", "Gemini", real and configured.sees_images,
+                configured.models[0] if real else None, "GEMINI_API_KEY"),
+         option("claude", "Claude Haiku", claude_api_key() is not None, claude_model(), "ANTHROPIC_API_KEY"),
++        _hf_option(real),
+         {"id": "none", "label": "None", "available": True, "model": None, "unavailable_reason": None},
+     ]
++
++
++def _hf_option(real: bool) -> dict:
++    """Needs no key: only the real verifier and an installed sentence-transformers."""
++    reason = None
++    if not real:
++        reason = "Server runs the mock verifier (USE_REAL_VERIFIER=0)"
++    elif not hf_rerank_available():
++        reason = "sentence-transformers is not installed on the server"
++    return {"id": "hf_local", "label": "Local (Hugging Face)", "available": reason is None,
++            "model": hf_rerank_model(), "unavailable_reason": reason}
+diff --git a/backend/app/routers/notebooks.py b/backend/app/routers/notebooks.py
+index ade5680..5fd8797 100644
+--- a/backend/app/routers/notebooks.py
++++ b/backend/app/routers/notebooks.py
+@@ -98,14 +98,14 @@ def remove_notebook_item(notebook_id: str, item_id: str, db: Session = Depends(g
+     response_model=StudyNoteResponse,
+     summary="Create Study Note",
+     description=(
+-        "Ask the AI (`ai_provider`: gemini by default, claude, or none for an outline) for a Markdown study note built from the notebook's moments: their slide "
++        "Ask the AI (`ai_provider`: gemini by default, claude, or none or hf_local for an outline) for a Markdown study note built from the notebook's moments: their slide "
+         "text, lecturer speech and slide images. Replaces the previous note. Without a Gemini key, or "
+         "when every model fails, the note is a model-free outline (`ai_generated: false`, `warning` says why)."
+     ),
+ )
+ async def create_study_note(
+     notebook_id: str,
+-    ai_provider: Optional[Literal["gemini", "claude", "none"]] = None,
++    ai_provider: Optional[Literal["gemini", "claude", "hf_local", "none"]] = None,
+     db: Session = Depends(get_db),
+ ):
+     # Looked up on the module so tests can swap the generator.
+diff --git a/backend/app/routers/system.py b/backend/app/routers/system.py
+index c27edc1..8d6cfd2 100644
+--- a/backend/app/routers/system.py
++++ b/backend/app/routers/system.py
+@@ -73,7 +73,7 @@ class StorageInfo(BaseModel):
+ 
+ 
+ class AIProviderInfo(BaseModel):
+-    id: str  # gemini, claude, none
++    id: str  # gemini, claude, hf_local, none
+     label: str
+     available: bool
+     model: Optional[str] = None
+diff --git a/backend/app/schemas/search.py b/backend/app/schemas/search.py
+index 014d6c4..5f3118a 100644
+--- a/backend/app/schemas/search.py
++++ b/backend/app/schemas/search.py
+@@ -37,7 +37,7 @@ class SearchRequest(BaseModel):
+     min_confidence: float = Field(default=0.40, ge=0.0, le=1.0)
+     enable_vlm_verification: bool = True
+     # AI model that verifies results; omitted = the server's configured verifier.
+-    ai_provider: Optional[Literal["gemini", "claude", "none"]] = None
++    ai_provider: Optional[Literal["gemini", "claude", "hf_local", "none"]] = None
+ 
+ class QuerySchema(BaseModel):
+     """Parsed query. Every field is applied by retrieval:
+diff --git a/backend/scripts/eval_search.py b/backend/scripts/eval_search.py
+index 26c2e30..286034f 100644
+--- a/backend/scripts/eval_search.py
++++ b/backend/scripts/eval_search.py
+@@ -164,7 +164,8 @@ def print_report(results: List[QueryResult], summary: Dict[str, Any]) -> None:
+     print(f"latency mean {secs(summary['mean_latency_s'])}   median {secs(summary['median_latency_s'])}")
+ 
+ 
+-def make_inprocess_search(max_results: int, min_confidence: Optional[float], vlm: bool) -> SearchFn:
++def make_inprocess_search(max_results: int, min_confidence: Optional[float], vlm: bool,
++                          ai_provider: Optional[str] = None) -> SearchFn:
+     from app.core.database import SessionLocal
+     from app.pipeline.orchestrator import default_orchestrator
+     from app.schemas.search import SearchRequest, SearchTarget
+@@ -174,6 +175,8 @@ def make_inprocess_search(max_results: int, min_confidence: Optional[float], vlm
+                                       max_results=max_results, enable_vlm_verification=vlm)
+         if min_confidence is not None:
+             kwargs["min_confidence"] = min_confidence
++        if ai_provider is not None:
++            kwargs["ai_provider"] = ai_provider
+         db = SessionLocal()
+         try:
+             resp = asyncio.run(default_orchestrator.execute_search(db=db, req=SearchRequest(**kwargs)))
+@@ -184,7 +187,8 @@ def make_inprocess_search(max_results: int, min_confidence: Optional[float], vlm
+     return _search
+ 
+ 
+-def make_api_search(base_url: str, max_results: int, min_confidence: Optional[float], vlm: bool) -> SearchFn:
++def make_api_search(base_url: str, max_results: int, min_confidence: Optional[float], vlm: bool,
++                    ai_provider: Optional[str] = None) -> SearchFn:
+     import httpx
+ 
+     url = base_url.rstrip("/") + "/api/v1/search"
+@@ -194,6 +198,8 @@ def make_api_search(base_url: str, max_results: int, min_confidence: Optional[fl
+                                 "max_results": max_results, "enable_vlm_verification": vlm}
+         if min_confidence is not None:
+             body["min_confidence"] = min_confidence
++        if ai_provider is not None:
++            body["ai_provider"] = ai_provider
+         r = httpx.post(url, json=body, timeout=120.0)
+         r.raise_for_status()
+         return r.json().get("hits", [])
+@@ -226,13 +232,15 @@ def main(argv: Optional[List[str]] = None) -> int:
+     parser.add_argument("--max-results", type=int, default=5)
+     parser.add_argument("--min-confidence", type=float, default=None, help="Default: the API default")
+     parser.add_argument("--no-vlm", action="store_true", help="Disable the Gemini/VLM verifier")
++    parser.add_argument("--ai-provider", choices=["gemini", "claude", "hf_local", "none"],
++                        help="Verifier to use for each search (default: the server's own)")
+     parser.add_argument("--json-out", type=Path, help="Write per-query results + summary here")
+     args = parser.parse_args(argv)
+ 
+     entries = load_queries(args.queries)
+     vlm = not args.no_vlm
+     if args.api:
+-        search_fn = make_api_search(args.api, args.max_results, args.min_confidence, vlm)
++        search_fn = make_api_search(args.api, args.max_results, args.min_confidence, vlm, args.ai_provider)
+     else:
+         from dotenv import load_dotenv
+ 
+@@ -243,7 +251,7 @@ def main(argv: Optional[List[str]] = None) -> int:
+         Base.metadata.create_all(bind=engine)  # same startup schema setup as main.py
+         run_schema_migrations(engine)
+         resolve_titles(entries)
+-        search_fn = make_inprocess_search(args.max_results, args.min_confidence, vlm)
++        search_fn = make_inprocess_search(args.max_results, args.min_confidence, vlm, args.ai_provider)
+ 
+     results = run_eval(entries, search_fn, default_video_id=args.video_id)
+     summary = summarize(results)
+diff --git a/backend/tests/unit/test_claude_verifier.py b/backend/tests/unit/test_claude_verifier.py
+index a4a794a..eb14235 100644
+--- a/backend/tests/unit/test_claude_verifier.py
++++ b/backend/tests/unit/test_claude_verifier.py
+@@ -75,7 +75,7 @@ def test_provider_choice():
+ 
+ def test_system_info_lists_providers(client):
+     options = {o["id"]: o for o in client.get("/api/v1/system/info").json()["ai_providers"]}
+-    assert set(options) == {"gemini", "claude", "none"}
++    assert set(options) == {"gemini", "claude", "hf_local", "none"}
+     assert options["none"]["available"] and not options["claude"]["available"]
+ 
+ 
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index 01bb1d0..48425a7 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -1394,7 +1394,9 @@ export const App: React.FC = () => {
+       notebook.hasNote &&
+       !window.confirm(
+         `Replace the study note of "${notebook.name}"?` +
+-          (pipelinePreferences.aiProvider === 'none' ? '' : ' This sends one request to the AI model.')
++          (pipelinePreferences.aiProvider === 'none' || pipelinePreferences.aiProvider === 'hf_local'
++            ? ''
++            : ' This sends one request to the AI model.')
+       )
+     ) {
+       return;
+diff --git a/frontend/src/components/SettingsModal.tsx b/frontend/src/components/SettingsModal.tsx
+index a9bd07c..a6fc1ab 100644
+--- a/frontend/src/components/SettingsModal.tsx
++++ b/frontend/src/components/SettingsModal.tsx
+@@ -75,6 +75,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
+   const aiProviders = systemInfo?.ai_providers ?? [
+     { id: 'gemini' as const, label: 'Gemini', available: true },
+     { id: 'claude' as const, label: 'Claude Haiku', available: true },
++    { id: 'hf_local' as const, label: 'Local (Hugging Face)', available: true },
+     { id: 'none' as const, label: 'None', available: true },
+   ];
+   const selectedProvider = systemInfo?.ai_providers?.find((p) => p.id === draft.aiProvider);
+@@ -228,6 +229,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
+                   <span className="settings-option-desc">
+                     {draft.aiProvider === 'none'
+                       ? 'No cloud model: text check for search, plain outline for study notes'
++                      : draft.aiProvider === 'hf_local' && !selectedProvider?.unavailable_reason
++                      ? `Free model on this server (${selectedProvider?.model ?? 'Hugging Face cross-encoder'}): reads each result's slide text and speech, nothing leaves the server; plain outline for study notes`
+                       : selectedProvider?.unavailable_reason
+                       ? `${selectedProvider.unavailable_reason}: this model cannot be used yet`
+                       : selectedProvider?.model
+diff --git a/frontend/src/services/api.ts b/frontend/src/services/api.ts
+index 4c0e903..0499ada 100644
+--- a/frontend/src/services/api.ts
++++ b/frontend/src/services/api.ts
+@@ -160,7 +160,7 @@ export interface BackendPipelineStageInfo {
+ }
+ 
+ export interface BackendAIProviderInfo {
+-  id: 'gemini' | 'claude' | 'none';
++  id: 'gemini' | 'claude' | 'hf_local' | 'none';
+   label: string;
+   available: boolean;
+   model?: string | null;
+@@ -348,7 +348,7 @@ export const notebookApi = {
+   // One AI request per call (the server refuses a second one for the same notebook while it runs).
+   async createStudyNote(
+     notebookId: string,
+-    aiProvider?: 'gemini' | 'claude' | 'none'
++    aiProvider?: 'gemini' | 'claude' | 'hf_local' | 'none'
+   ): Promise<BackendStudyNote> {
+     const res = await apiClient.post<BackendStudyNote>(
+       `/notebooks/${encodeURIComponent(notebookId)}/study-note`,
+@@ -517,7 +517,7 @@ export const videoApi = {
+     maxResults: number = 5,
+     minConfidence: number = 0.4,
+     enableVerification: boolean = true,
+-    aiProvider?: 'gemini' | 'claude' | 'none'
++    aiProvider?: 'gemini' | 'claude' | 'hf_local' | 'none'
+   ): Promise<BackendSearchResponse> {
+     const res = await apiClient.post<BackendSearchResponse>(
+       '/search',
+diff --git a/frontend/src/services/auth.ts b/frontend/src/services/auth.ts
+index 3cf95ce..e93a070 100644
+--- a/frontend/src/services/auth.ts
++++ b/frontend/src/services/auth.ts
+@@ -107,7 +107,7 @@ export const mockAuthService = {
+           typeof stored.enableVerification === 'boolean'
+             ? stored.enableVerification
+             : DEFAULT_PIPELINE_PREFERENCES.enableVerification,
+-        aiProvider: ['gemini', 'claude', 'none'].includes(stored.aiProvider as string)
++        aiProvider: ['gemini', 'claude', 'hf_local', 'none'].includes(stored.aiProvider as string)
+           ? (stored.aiProvider as PipelinePreferences['aiProvider'])
+           : DEFAULT_PIPELINE_PREFERENCES.aiProvider,
+         maxResults: MAX_RESULTS_CHOICES.includes(stored.maxResults as PipelinePreferences['maxResults'])
+diff --git a/frontend/src/types.ts b/frontend/src/types.ts
+index 6f22aea..ced97be 100644
+--- a/frontend/src/types.ts
++++ b/frontend/src/types.ts
+@@ -125,7 +125,7 @@ export interface UserProfile {
+ }
+ 
+ /** Per-browser search preferences (Settings modal). The upload effort level is stored separately. */
+-export type AIProvider = 'gemini' | 'claude' | 'none';
++export type AIProvider = 'gemini' | 'claude' | 'hf_local' | 'none';
+ 
+ export interface PipelinePreferences {
+   /** Send ranked candidates to the AI verifier (Gemini, or the local text check without a key). */
