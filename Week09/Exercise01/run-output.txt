@@ -1,0 +1,58 @@
+===== python -m unittest -v test_calculator_unittest
+test_add (test_calculator_unittest.TestCalculator.test_add) ... ok
+test_add_negative_and_float (test_calculator_unittest.TestCalculator.test_add_negative_and_float) ... ok
+test_add_original_bug (test_calculator_unittest.TestCalculator.test_add_original_bug) ... expected failure
+test_average (test_calculator_unittest.TestCalculator.test_average) ... ok
+test_average_empty (test_calculator_unittest.TestCalculator.test_average_empty) ... ok
+test_divide (test_calculator_unittest.TestCalculator.test_divide) ... ok
+test_divide_by_zero (test_calculator_unittest.TestCalculator.test_divide_by_zero) ... ok
+test_average_of_scores (test_calculator_unittest.TestWithSetUp.test_average_of_scores) ... ok
+test_scores_not_changed (test_calculator_unittest.TestWithSetUp.test_scores_not_changed) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.002s
+
+OK (expected failures=1)
+
+===== pytest -v --cov=calculator --cov-report=term-missing
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Admin\AppData\Local\Temp\claude\04b45fe4c102d684\4311f563-04c4-4c3e-b453-0e115fe28e74\scratchpad\w09venv\Scripts\python.exe
+rootdir: D:\Private Data\D_Downloads\Study\HCMUS\2nd Year\CS252\Week09\Exercise01\src
+plugins: anyio-4.16.0, Faker-37.12.0, langsmith-0.16.12, cov-7.1.0
+collecting ... collected 25 items
+
+test_calculator_pytest.py::test_add[2-4-6] PASSED                        [  4%]
+test_calculator_pytest.py::test_add[-1-1-0] PASSED                       [  8%]
+test_calculator_pytest.py::test_add[0-0-0] PASSED                        [ 12%]
+test_calculator_pytest.py::test_add[1000000-1-1000001] PASSED            [ 16%]
+test_calculator_pytest.py::test_add[ab-cd-abcd] PASSED                   [ 20%]
+test_calculator_pytest.py::test_add_floats PASSED                        [ 24%]
+test_calculator_pytest.py::test_divide[10-2-5] PASSED                    [ 28%]
+test_calculator_pytest.py::test_divide[1-4-0.25] PASSED                  [ 32%]
+test_calculator_pytest.py::test_divide[-9-3--3] PASSED                   [ 36%]
+test_calculator_pytest.py::test_divide_by_zero PASSED                    [ 40%]
+test_calculator_pytest.py::test_average PASSED                           [ 44%]
+test_calculator_pytest.py::test_average_empty PASSED                     [ 48%]
+test_calculator_pytest.py::test_convert_price_uses_the_rate PASSED       [ 52%]
+test_calculator_pytest.py::test_convert_price_unknown_currency PASSED    [ 56%]
+test_calculator_pytest.py::test_convert_price_rejects_negative_without_calling_the_service PASSED [ 60%]
+test_calculator_pytest.py::test_convert_price_service_down PASSED        [ 64%]
+test_calculator_unittest.py::TestCalculator::test_add PASSED             [ 68%]
+test_calculator_unittest.py::TestCalculator::test_add_negative_and_float PASSED [ 72%]
+test_calculator_unittest.py::TestCalculator::test_add_original_bug XFAIL [ 76%]
+test_calculator_unittest.py::TestCalculator::test_average PASSED         [ 80%]
+test_calculator_unittest.py::TestCalculator::test_average_empty PASSED   [ 84%]
+test_calculator_unittest.py::TestCalculator::test_divide PASSED          [ 88%]
+test_calculator_unittest.py::TestCalculator::test_divide_by_zero PASSED  [ 92%]
+test_calculator_unittest.py::TestWithSetUp::test_average_of_scores PASSED [ 96%]
+test_calculator_unittest.py::TestWithSetUp::test_scores_not_changed PASSED [100%]
+
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.10-final-0 _______________
+
+Name            Stmts   Miss  Cover   Missing
+---------------------------------------------
+calculator.py      20      0   100%
+---------------------------------------------
+TOTAL              20      0   100%
+======================== 24 passed, 1 xfailed in 0.32s ========================
