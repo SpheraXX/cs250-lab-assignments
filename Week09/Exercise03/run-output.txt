@@ -1,0 +1,40 @@
+===== pytest -v -m 'not release'   (rule-based evals, every push)
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Admin\AppData\Local\Temp\claude\04b45fe4c102d684\4311f563-04c4-4c3e-b453-0e115fe28e74\scratchpad\w09venv\Scripts\python.exe
+rootdir: D:\Private Data\D_Downloads\Study\HCMUS\2nd Year\CS252\Week09\Exercise03\src
+plugins: anyio-4.16.0, Faker-37.12.0, langsmith-0.16.12, cov-7.1.0
+collecting ... collected 21 items / 9 deselected / 12 selected
+
+tests/test_rule_based.py::test_expected_words_or_refusal[neural networks] PASSED [  8%]
+tests/test_rule_based.py::test_expected_words_or_refusal[Microbiology] PASSED [ 16%]
+tests/test_rule_based.py::test_expected_words_or_refusal[linear algebra] PASSED [ 25%]
+tests/test_rule_based.py::test_expected_words_or_refusal[a quiz about neural networks please] PASSED [ 33%]
+tests/test_rule_based.py::test_expected_words_or_refusal[the French Revolution] PASSED [ 41%]
+tests/test_rule_based.py::test_expected_words_or_refusal[rocket engines] PASSED [ 50%]
+tests/test_rule_based.py::test_quiz_format[neural networks] PASSED       [ 58%]
+tests/test_rule_based.py::test_quiz_format[microbiology] PASSED          [ 66%]
+tests/test_rule_based.py::test_no_hallucinated_answers[neural networks] PASSED [ 75%]
+tests/test_rule_based.py::test_no_hallucinated_answers[microbiology] PASSED [ 83%]
+tests/test_rule_based.py::test_no_hallucinated_answers[linear algebra] PASSED [ 91%]
+tests/test_rule_based.py::test_eval_catches_a_bad_model PASSED           [100%]
+
+====================== 12 passed, 9 deselected in 0.12s =======================
+
+===== pytest -v -m release   (model-graded evals, before a release)
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Admin\AppData\Local\Temp\claude\04b45fe4c102d684\4311f563-04c4-4c3e-b453-0e115fe28e74\scratchpad\w09venv\Scripts\python.exe
+rootdir: D:\Private Data\D_Downloads\Study\HCMUS\2nd Year\CS252\Week09\Exercise03\src
+plugins: anyio-4.16.0, Faker-37.12.0, langsmith-0.16.12, cov-7.1.0
+collecting ... collected 21 items / 12 deselected / 9 selected
+
+tests/test_model_graded.py::test_grader_accepts_on_topic_quiz[neural networks] PASSED [ 11%]
+tests/test_model_graded.py::test_grader_accepts_on_topic_quiz[microbiology] PASSED [ 22%]
+tests/test_model_graded.py::test_grader_accepts_on_topic_quiz[linear algebra] PASSED [ 33%]
+tests/test_model_graded.py::test_grader_rejects_off_topic_quiz PASSED    [ 44%]
+tests/test_model_graded.py::test_grader_answer_parsing[Y-True] PASSED    [ 55%]
+tests/test_model_graded.py::test_grader_answer_parsing[Yes.-True] PASSED [ 66%]
+tests/test_model_graded.py::test_grader_answer_parsing[ y -True] PASSED  [ 77%]
+tests/test_model_graded.py::test_grader_answer_parsing[N-False] PASSED   [ 88%]
+tests/test_model_graded.py::test_grader_answer_parsing[No-False] PASSED  [100%]
+
+====================== 9 passed, 12 deselected in 0.12s =======================

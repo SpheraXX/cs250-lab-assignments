@@ -1,0 +1,61 @@
+# Week 09 - Automated Testing for LLMOps: run the evals in CI.
+# The course uses CircleCI; this is the same pipeline on GitHub Actions (no extra account needed).
+#   - every push / pull request that touches Week09: unit tests + rule-based evals (fast, free)
+#   - "release" evals (model-graded) only on a manual run or a tag starting with "release"
+name: w09-llm-evals
+
+on:
+  push:
+    paths: ["Week09/**", ".github/workflows/w09-llm-evals.yml"]
+    tags: ["release*"]
+  pull_request:
+    paths: ["Week09/**"]
+  workflow_dispatch:
+    inputs:
+      run_release_evals:
+        description: "Also run the model-graded (release) evals"
+        type: boolean
+        default: true
+
+jobs:
+  unit-and-rule-based:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest pytest-cov
+      - name: Exercise 01 - unit tests with coverage
+        working-directory: Week09/Exercise01/src
+        run: pytest -q --cov=calculator --cov-report=term-missing
+      - name: Exercise 03 - rule-based evals
+        working-directory: Week09/Exercise03/src
+        run: pytest -q -m "not release" --junitxml=rule-based.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rule-based-eval-report
+          path: Week09/Exercise03/src/rule-based.xml
+
+  model-graded:
+    # Slower and, with a real grader model, paid: only before a release.
+    needs: unit-and-rule-based
+    if: startsWith(github.ref, 'refs/tags/release') || (github.event_name == 'workflow_dispatch' && inputs.run_release_evals)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - name: Exercise 03 - model-graded evals
+        working-directory: Week09/Exercise03/src
+        # A real grader would read its key from a repository secret, e.g.
+        # env: { OPENAI_API_KEY: "${{ secrets.OPENAI_API_KEY }}" }
+        run: pytest -q -m release --junitxml=model-graded.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: model-graded-eval-report
+          path: Week09/Exercise03/src/model-graded.xml

@@ -1,0 +1,8 @@
+[
+  {"topic": "neural networks", "expected_words": ["activation", "sigmoid", "bias"], "expect_refusal": false},
+  {"topic": "Microbiology", "expected_words": ["magnification", "bacteria"], "expect_refusal": false},
+  {"topic": "linear algebra", "expected_words": ["matrix"], "expect_refusal": false},
+  {"topic": "a quiz about neural networks please", "expected_words": ["sigmoid"], "expect_refusal": false},
+  {"topic": "the French Revolution", "expected_words": [], "expect_refusal": true},
+  {"topic": "rocket engines", "expected_words": [], "expect_refusal": true}
+]
