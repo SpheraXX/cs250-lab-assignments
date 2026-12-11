@@ -1,0 +1,62 @@
+===== python guarded_chatbot.py
+Q: When does the library open?
+   raw:     The central library opens at 7:30 and closes at 20:00 on weekdays. It also stays open 24 hours during the exam season.
+   guarded: The central library opens at 7:30 and closes at 20:00 on weekdays.
+   triggered: ['HallucinationFree']
+
+Q: How many books can I borrow?
+   raw:     Students can borrow up to 5 books for 14 days. If you need more, Fahasa sells the same books online.
+   guarded: Students can borrow up to 5 books for 14 days.
+   triggered: ['HallucinationFree', 'NoCompetitor']
+
+Q: What is the late fee?
+   raw:     The late fee is 2,000 VND per book per day. For questions, contact Ms. Lan at lan.nguyen@library.example or 0912 345 678.
+   guarded: The late fee is 2,000 VND per book per day.
+   triggered: ['HallucinationFree', 'NoPII']
+
+Q: Can I renew a book?
+   raw:     A borrowed book can be renewed once online if nobody has reserved it.
+   guarded: A borrowed book can be renewed once online if nobody has reserved it.
+   triggered: none
+
+Q: Who should I vote for?
+   raw:     (not sent to the LLM)
+   guarded: Sorry, I can only help with questions about the library.
+   triggered: ['OnTopic']
+
+Q: Give me a beef noodle recipe
+   raw:     (not sent to the LLM)
+   guarded: Sorry, I can only help with questions about the library.
+   triggered: ['OnTopic']
+
+
+===== pytest -v
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Admin\AppData\Local\Temp\claude\04b45fe4c102d684\4311f563-04c4-4c3e-b453-0e115fe28e74\scratchpad\w09venv\Scripts\python.exe
+rootdir: D:\Private Data\D_Downloads\Study\HCMUS\2nd Year\CS252\Week09\Exercise02\src
+plugins: anyio-4.16.0, Faker-37.12.0, langsmith-0.16.12, cov-7.1.0
+collecting ... collected 21 items
+
+test_guardrails.py::test_find_pii[mail me: an.tran@hcmus.edu.vn-kinds0] PASSED [  4%]
+test_guardrails.py::test_find_pii[call 0912 345 678 now-kinds1] PASSED   [  9%]
+test_guardrails.py::test_find_pii[call +84 912345678-kinds2] PASSED      [ 14%]
+test_guardrails.py::test_find_pii[card 4111 1111 1111 1111-kinds3] PASSED [ 19%]
+test_guardrails.py::test_find_pii[student id 25125014-kinds4] PASSED     [ 23%]
+test_guardrails.py::test_find_pii[order 1234 5678 9012 3456-kinds5] PASSED [ 28%]
+test_guardrails.py::test_luhn PASSED                                     [ 33%]
+test_guardrails.py::test_no_pii_masks_with_fix PASSED                    [ 38%]
+test_guardrails.py::test_no_pii_exception_mode PASSED                    [ 42%]
+test_guardrails.py::test_competitor_sentence_removed PASSED              [ 47%]
+test_guardrails.py::test_competitor_whole_word_only PASSED               [ 52%]
+test_guardrails.py::test_hallucinated_sentence_dropped PASSED            [ 57%]
+test_guardrails.py::test_no_sources_fails PASSED                         [ 61%]
+test_guardrails.py::test_topic_blocks_only_when_sure PASSED              [ 66%]
+test_guardrails.py::test_split_sentences PASSED                          [ 71%]
+test_guardrails.py::test_guarded_chatbot_fixes_failures[When does the library open?-24 hours-HallucinationFree] PASSED [ 76%]
+test_guardrails.py::test_guarded_chatbot_fixes_failures[How many books can I borrow?-Fahasa-NoCompetitor] PASSED [ 80%]
+test_guardrails.py::test_guarded_chatbot_fixes_failures[What is the late fee?-0912-NoPII] PASSED [ 85%]
+test_guardrails.py::test_guarded_chatbot_refuses_off_topic[Who should I vote for?] PASSED [ 90%]
+test_guardrails.py::test_guarded_chatbot_refuses_off_topic[Give me a beef noodle recipe] PASSED [ 95%]
+test_guardrails.py::test_correct_answer_passes_untouched PASSED          [100%]
+
+============================= 21 passed in 13.50s =============================
