@@ -1,0 +1,8 @@
+# Exercise 01 and 03 (and the CI pipeline) need only these two
+pytest==9.2.0
+pytest-cov==7.1.0
+# Exercise 02: guardrails and the local NLI model (CPU build of torch:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu)
+guardrails-ai==0.11.0
+torch==2.15.0
+transformers==5.27.1
